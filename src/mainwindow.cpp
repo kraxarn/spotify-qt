@@ -98,7 +98,6 @@ void MainWindow::closeEvent(QCloseEvent *event)
 	}
 	else
 	{
-		trayIcon->deleteLater();
 		event->accept();
 		mainContent = nullptr;
 	}
