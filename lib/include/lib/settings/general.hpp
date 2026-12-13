@@ -1,14 +1,15 @@
 #pragma once
 
 #include "lib/json.hpp"
+#include "lib/enum/librarysortorder.hpp"
 #include "lib/enum/palette.hpp"
 #include "lib/enum/playlistorder.hpp"
-#include "lib/enum/spotifycontext.hpp"
 #include "lib/enum/resizemode.hpp"
+#include "lib/enum/spotifycontext.hpp"
 
 #include <string>
-#include <vector>
 #include <unordered_set>
+#include <vector>
 
 namespace lib
 {
@@ -150,6 +151,11 @@ namespace lib
 			 * \brief Ignore index of unavailable tracks
 			 */
 			bool ignore_unavailable_index = false;
+
+			/**
+			 * Sort order for saved albums in library
+			 */
+			LibrarySortOrder saved_albums_order = LibrarySortOrder::Default;
 		};
 
 		void to_json(nlohmann::json &j, const general &g);

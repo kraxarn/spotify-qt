@@ -1,14 +1,12 @@
 #pragma once
 
-#include "lib/spotify/api.hpp"
 #include "lib/cache.hpp"
+#include "lib/spotify/api.hpp"
 
-#include "util/tree.hpp"
 #include "listitem/library.hpp"
 #include "util/tooltip.hpp"
 
 #include <QTreeWidget>
-#include <QHeaderView>
 
 namespace List
 {
@@ -25,9 +23,8 @@ namespace List
 	private:
 		lib::spt::api &spotify;
 		lib::cache &cache;
+		lib::settings &settings;
 		Tooltip tooltip;
-
-		static constexpr const int dataRole = 0x100;
 
 		void onClicked(QTreeWidgetItem *item, int column);
 		void onDoubleClicked(QTreeWidgetItem *item, int column);

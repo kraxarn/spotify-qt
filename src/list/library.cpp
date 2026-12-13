@@ -1,7 +1,10 @@
 #include "list/library.hpp"
-
 #include "mainwindow.hpp"
 #include "metatypes.hpp"
+#include "listitem/libraryitem.hpp"
+#include "menu/librarycategory.hpp"
+#include "util/datetime.hpp"
+#include "util/tree.hpp"
 #include "view/sidepanel/view.hpp"
 
 #define followedArtists QStringLiteral("Followed Artists")
@@ -16,24 +19,30 @@ List::Library::Library(lib::spt::api &spotify, lib::cache &cache,
 	: QTreeWidget(parent),
 	spotify(spotify),
 	cache(cache),
+	settings(settings),
 	tooltip(settings, httpClient, cache)
 {
 	setMouseTracking(true);
 
-	addTopLevelItems({
-		Tree::itemWithNoChildren(this, recentlyPlayed,
-			"Most recently played tracks from any device"),
-		Tree::itemWithNoChildren(this, savedTracks,
-			"Liked and saved tracks"),
-		Tree::itemWithNoChildren(this, topTracks,
-			"Most played tracks for the past 6 months"),
-		Tree::itemWithEmptyChild(this, savedAlbums,
-			"Liked and saved albums"),
-		Tree::itemWithEmptyChild(this, topArtists,
-			"Most played artists for the past 6 months"),
-		Tree::itemWithEmptyChild(this, followedArtists,
-			"Artists you're currently following")
-	});
+	addTopLevelItem(Tree::itemWithNoChildren(this, recentlyPlayed,
+		QStringLiteral("Most recently played tracks from any device")));
+
+	addTopLevelItem(Tree::itemWithNoChildren(this, savedTracks,
+		QStringLiteral("Liked and saved tracks")));
+
+	addTopLevelItem(Tree::itemWithNoChildren(this, topTracks,
+		QStringLiteral("Most played tracks for the past 6 months")));
+
+	QTreeWidgetItem *savedAlbumsItem = Tree::itemWithEmptyChild(this, savedAlbums,
+		QStringLiteral("Liked and saved albums"));
+	savedAlbumsItem->setData(0, 0x100, static_cast<int>(settings.general.saved_albums_order));
+	addTopLevelItem(savedAlbumsItem);
+
+	addTopLevelItem(Tree::itemWithEmptyChild(this, topArtists,
+		QStringLiteral("Most played artists for the past 6 months")));
+
+	addTopLevelItem(Tree::itemWithEmptyChild(this, followedArtists,
+		QStringLiteral("Artists you're currently following")));
 
 	header()->hide();
 	setCurrentItem(nullptr);
@@ -72,11 +81,13 @@ void List::Library::load(QTreeWidgetItem *item)
 	mainWindow->setCurrentPlaylistItem(-1);
 	if (item->parent() != nullptr)
 	{
-		const auto &data = item->data(0, dataRole);
-		if (data.canConvert<lib::spt::album>())
+		using DataRole = ListItem::LibraryItem::DataRole;
+		const QVariant &data = item->data(0, static_cast<int>(DataRole::Entity));
+
+		if (data.canConvert<lib::spt::saved_album>())
 		{
-			auto *tracksList = mainWindow->findChild<List::Tracks *>();
-			tracksList->load(data.value<lib::spt::album>());
+			auto *tracksList = mainWindow->findChild<List::Tracks*>();
+			tracksList->load(data.value<lib::spt::saved_album>().album);
 		}
 		else if (data.canConvert<lib::spt::artist>())
 		{
@@ -226,7 +237,7 @@ void List::Library::onExpanded(QTreeWidgetItem *item)
 
 			for (const auto &savedAlbum: page.items)
 			{
-				results.emplace_back(savedAlbum.album);
+				results.emplace_back(savedAlbum);
 			}
 
 			itemsLoaded(results, item);
@@ -275,13 +286,22 @@ void List::Library::itemsLoaded(std::vector<ListItem::Library> &items, QTreeWidg
 	}
 
 	// Add all to the list
-	for (auto &result: items)
+	for (const ListItem::Library &current : items)
 	{
-		auto *child = new QTreeWidgetItem(item, {
-			QString::fromStdString(result.name()),
-		});
-		child->setToolTip(0, result.tooltip());
-		child->setData(0, dataRole, result.data());
+		auto *child = new ListItem::LibraryItem(item, QString::fromStdString(current.name()));
+		child->setToolTip(0, current.tooltip());
+
+		using DataRole = ListItem::LibraryItem::DataRole;
+		child->setData(0, static_cast<int>(DataRole::Entity), current.data());
+		child->setData(0, static_cast<int>(DataRole::Index), item->childCount());
+
+		if (current.data().canConvert<lib::spt::saved_album>())
+		{
+			const std::string &addedAtStr = current.data().value<lib::spt::saved_album>().added_at;
+			const QDateTime addedAt = DateTime::parseIso(QString::fromStdString(addedAtStr));
+			child->setData(0, static_cast<int>(DataRole::AddedAt), addedAt);
+		}
+
 		item->addChild(child);
 	}
 
@@ -296,16 +316,33 @@ void List::Library::onMenuRequested(const QPoint &pos)
 		return;
 	}
 
-	// Currently, only albums have a context menu
-	const auto data = item->data(0, dataRole);
-	if (!data.canConvert<lib::spt::album>())
+	using DataRole = ListItem::LibraryItem::DataRole;
+	const QVariant data = item->data(0, static_cast<int>(DataRole::Entity));
+
+	if (data.canConvert<lib::spt::saved_album>())
 	{
+		const lib::spt::album album = data.value<lib::spt::saved_album>().album;
+		auto *menu = new Menu::Album(spotify, cache, album.id, this);
+		menu->popup(mapToGlobal(pos));
 		return;
 	}
 
-	const auto album = data.value<lib::spt::album>();
-	auto *menu = new Menu::Album(spotify, cache, album.id, this);
-	menu->popup(mapToGlobal(pos));
+	const QString text = item->text(0);
+	if (text == savedAlbums)
+	{
+		auto *menu = new Menu::LibraryCategory(settings.general.saved_albums_order, this);
+		connect(menu, &Menu::LibraryCategory::sortOrderChanged,
+			[this, item](const LibrarySortOrder sortOrder) -> void
+			{
+				item->setData(0, 0x100, static_cast<int>(sortOrder));
+				item->sortChildren(0, Qt::AscendingOrder);
+
+				settings.general.saved_albums_order = sortOrder;
+				settings.save();
+			}
+		);
+		menu->popup(mapToGlobal(pos));
+	}
 }
 
 void List::Library::onItemEntered(QTreeWidgetItem *item, int column)
@@ -315,12 +352,14 @@ void List::Library::onItemEntered(QTreeWidgetItem *item, int column)
 		return;
 	}
 
-	const auto data = item->data(0, dataRole);
-	if (!data.canConvert<lib::spt::album>())
+	using DataRole = ListItem::LibraryItem::DataRole;
+	const QVariant data = item->data(0, static_cast<int>(DataRole::Entity));
+
+	if (!data.canConvert<lib::spt::saved_album>())
 	{
 		return;
 	}
 
-	const auto album = data.value<lib::spt::album>();
+	const lib::spt::album album = data.value<lib::spt::saved_album>().album;
 	tooltip.set(item, album);
 }

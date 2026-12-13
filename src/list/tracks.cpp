@@ -7,6 +7,7 @@
 #include "util/datetime.hpp"
 #include "util/shortcut.hpp"
 
+#include <QHeaderView>
 #include <QShortcut>
 
 List::Tracks::Tracks(lib::spt::api &spotify, lib::settings &settings, lib::cache &cache,

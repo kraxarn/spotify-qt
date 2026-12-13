@@ -1,7 +1,7 @@
 #include "listitem/library.hpp"
 #include "metatypes.hpp"
 
-ListItem::Library::Library(const lib::spt::album &album)
+ListItem::Library::Library(const lib::spt::saved_album &album)
 	: entity(QVariant::fromValue(album))
 {
 }
@@ -13,9 +13,9 @@ ListItem::Library::Library(const lib::spt::artist &artist)
 
 auto ListItem::Library::name() const -> std::string
 {
-	if (entity.canConvert<lib::spt::album>())
+	if (entity.canConvert<lib::spt::saved_album>())
 	{
-		return entity.value<lib::spt::album>().name;
+		return entity.value<lib::spt::saved_album>().album.name;
 	}
 
 	if (entity.canConvert<lib::spt::artist>())
@@ -28,7 +28,7 @@ auto ListItem::Library::name() const -> std::string
 
 auto ListItem::Library::tooltip() const -> QString
 {
-	if (entity.canConvert<lib::spt::album>())
+	if (entity.canConvert<lib::spt::saved_album>())
 	{
 		return {};
 	}

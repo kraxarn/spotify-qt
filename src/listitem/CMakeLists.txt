@@ -2,5 +2,6 @@ target_sources(${PROJECT_NAME} PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}/album.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/crash.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/library.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/libraryitem.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/track.cpp
 )

@@ -18,6 +18,7 @@ void lib::setting::to_json(nlohmann::json &j, const general &g)
 		{"refresh_interval", g.refresh_interval},
 		{"refresh_interval_inactive", g.refresh_interval_inactive},
 		{"relative_added", g.relative_added},
+		{"saved_albums_order", g.saved_albums_order},
 		{"show_changelog", g.show_changelog},
 		{"song_header_sort_by", g.song_header_sort_by},
 		{"style", g.style},
@@ -57,6 +58,7 @@ void lib::setting::from_json(const nlohmann::json &j, general &g)
 	lib::json::get(j, "refresh_interval", g.refresh_interval);
 	lib::json::get(j, "refresh_interval_inactive", g.refresh_interval_inactive);
 	lib::json::get(j, "relative_added", g.relative_added);
+	lib::json::get(j, "saved_albums_order", g.saved_albums_order);
 	lib::json::get(j, "show_changelog", g.show_changelog);
 	lib::json::get(j, "song_header_sort_by", g.song_header_sort_by);
 	lib::json::get(j, "style", g.style);
