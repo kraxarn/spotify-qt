@@ -11,17 +11,17 @@ Menu::LibraryCategory::LibraryCategory(const LibrarySortOrder sortOrder, QWidget
 	);
 
 	auto *sortDefault = new QAction(QStringLiteral("Default"), sortMenu);
-	sortDefault->setData(QVariant::fromValue(LibrarySortOrder::Default));
+	sortDefault->setData(static_cast<int>(LibrarySortOrder::Default));
 	sortDefault->setCheckable(true);
 	sortDefault->setChecked(sortOrder == LibrarySortOrder::Default);
 
 	auto *sortAlphabetical = new QAction(QStringLiteral("Alphabetical"), sortMenu);
-	sortAlphabetical->setData(QVariant::fromValue(LibrarySortOrder::Alphabetical));
+	sortAlphabetical->setData(static_cast<int>(LibrarySortOrder::Alphabetical));
 	sortAlphabetical->setCheckable(true);
 	sortAlphabetical->setChecked(sortOrder == LibrarySortOrder::Alphabetical);
 
 	auto *sortRecent = new QAction(QStringLiteral("Recently added"), sortMenu);
-	sortRecent->setData(QVariant::fromValue(LibrarySortOrder::RecentlyAdded));
+	sortRecent->setData(static_cast<int>(LibrarySortOrder::RecentlyAdded));
 	sortRecent->setCheckable(true);
 	sortRecent->setChecked(sortOrder == LibrarySortOrder::RecentlyAdded);
 
@@ -33,6 +33,6 @@ Menu::LibraryCategory::LibraryCategory(const LibrarySortOrder sortOrder, QWidget
 
 void Menu::LibraryCategory::onTriggered(QAction *action)
 {
-	const auto sortOrder = action->data().value<LibrarySortOrder>();
+	const auto sortOrder = static_cast<LibrarySortOrder>(action->data().toInt());
 	emit sortOrderChanged(sortOrder);
 }
