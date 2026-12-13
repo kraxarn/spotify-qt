@@ -20,6 +20,11 @@ namespace List
 
 		void load(QTreeWidgetItem *item);
 
+		enum struct DataRole : int
+		{
+			SortOrder = 0x100,
+		};
+
 	private:
 		lib::spt::api &spotify;
 		lib::cache &cache;

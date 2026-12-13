@@ -35,7 +35,10 @@ List::Library::Library(lib::spt::api &spotify, lib::cache &cache,
 
 	QTreeWidgetItem *savedAlbumsItem = Tree::itemWithEmptyChild(this, savedAlbums,
 		QStringLiteral("Liked and saved albums"));
-	savedAlbumsItem->setData(0, 0x100, static_cast<int>(settings.general.saved_albums_order));
+	savedAlbumsItem->setData(0,
+		static_cast<int>(DataRole::SortOrder),
+		static_cast<int>(settings.general.saved_albums_order)
+	);
 	addTopLevelItem(savedAlbumsItem);
 
 	addTopLevelItem(Tree::itemWithEmptyChild(this, topArtists,
@@ -334,7 +337,7 @@ void List::Library::onMenuRequested(const QPoint &pos)
 		connect(menu, &Menu::LibraryCategory::sortOrderChanged,
 			[this, item](const LibrarySortOrder sortOrder) -> void
 			{
-				item->setData(0, 0x100, static_cast<int>(sortOrder));
+				item->setData(0, static_cast<int>(Library::DataRole::SortOrder), static_cast<int>(sortOrder));
 				item->sortChildren(0, Qt::AscendingOrder);
 
 				settings.general.saved_albums_order = sortOrder;
